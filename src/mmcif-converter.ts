@@ -315,7 +315,7 @@ function writeLoop<Keys extends string>(cif: string, category: string, loop: Loo
     return cif;
 }
 
-namespace MmCifConverter {
+export namespace MmCifConverter {
     export function convert(pdb: Pdb.Structure) {
         let cif = '';
 
@@ -353,5 +353,3 @@ namespace MmCifConverter {
         return cif;
     }
 }
-
-export default MmCifConverter;

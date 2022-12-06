@@ -1,6 +1,6 @@
 import * as fs from 'fs';
-import MmCifConverter from './mmcif-converter';
-import PdbParser from './parser';
+import { MmCifConverter } from './mmcif-converter';
+import { PdbParser } from './parser';
 
 function main() {
     const filePath = process.argv[2];

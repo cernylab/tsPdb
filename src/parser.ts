@@ -277,7 +277,7 @@ function processLine(line: string, stru: Pdb.Structure) {
     LineHandlers[kind](line, stru);
 }
 
-namespace PdbParser {
+export namespace PdbParser {
     export function parse(data: string): { stru: Pdb.Structure, warnings: string[] } {
         const stru = Structure();
         const stream = Stream(data);
@@ -296,5 +296,3 @@ namespace PdbParser {
         return { stru, warnings };
     }
 }
-
-export default PdbParser;
