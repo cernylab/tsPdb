@@ -1,0 +1,18 @@
+{
+    "name": "tspdb",
+    "version": "0.0.1",
+    "description": "Simple Protein Data Bank file parser",
+    "author": "Institute of Biotechnology, Czech Academy of Sciences",
+    "license": "ISC",
+
+    "scripts": {
+        "build": "npm run tsc",
+        "tsc": "tsc --build tsconfig.json"
+    },
+
+    "devDependencies": {
+        "@types/node": "^18.11.9",
+        "ts-node": "^10.9.1",
+        "typescript": "^4.9.3"
+    }
+}
