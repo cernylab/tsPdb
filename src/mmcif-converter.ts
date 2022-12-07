@@ -2,6 +2,9 @@ import Pdb from './pdb';
 import { ComponentTypes, ComponentTypeIDs} from './components-types';
 import { capitalize, hasNewline, hasWhitespace } from './util';
 
+const CifEmptySymbol = '.';
+const CifUnknownSymbol = '?';
+
 type CifValueState = 'set'|'empty'|'unknown';
 type CifValue = {
     data: string|number;
@@ -65,9 +68,9 @@ function chainNoToLetters(no: number) {
 
 function cifValueToString(value: CifValue) {
     if (value.state === 'empty')
-        return '.';
+        return CifEmptySymbol;
     else if (value.state === 'unknown')
-        return '?';
+        return CifUnknownSymbol;
     else {
         const data = value.data;
         if (typeof data === 'number')
@@ -81,9 +84,9 @@ function cifValueToString(value: CifValue) {
 
             switch (encl) {
             case 'nothing':
-                return data.length === 0 ? '"' + data + '"' : data;
+                return data;
             case 'multiline':
-                return '\n;' + data + '\n;' // Value uses both quote chars, write it as multiline value
+                return '\n;' + data + '\n;\n' // Value uses both quote chars, write it as multiline value
             default:
                 return encl + data + encl;
             }
@@ -95,9 +98,11 @@ function encloseIn(s: string): "'"|'"'|'multiline'|'nothing' {
     const hasSingleQuote = s.includes("'");
     const hasDoubleQuote = s.includes('"');
 
-    if (!hasSingleQuote && !hasDoubleQuote && !hasWhitespace(s))
-        return 'nothing';
-    else {
+    if (!hasSingleQuote && !hasDoubleQuote && !hasWhitespace(s)) {
+        return (s.length === 0 || s === CifEmptySymbol || s === CifUnknownSymbol)
+            ? "'"
+            : 'nothing';
+    } else {
         return hasSingleQuote
             ? hasDoubleQuote
                 ? 'multiline'
