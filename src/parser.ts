@@ -1,4 +1,5 @@
 import Pdb from './pdb';
+import { parseFloatSkipLeadingWhitespace as msParseFloat, parseIntSkipLeadingWhitespace as msParseInt } from './parse-numbers';
 
 type LineKind = 'atom'|'author'|'end-of-model'|'header'|'obsoleted-by'|'remark'|'split'|'supersedes'|'title';
 const LineKinds: [string, LineKind|'unknown'][] = [
@@ -29,6 +30,82 @@ const LineHandlers: Record<LineKind, typeof authorLine> = {
 };
 
 const NLCharCode = 10;
+const SpaceCharCode = 32;
+const ZeroCharCode = 48;
+const NineCharCode = 57;
+const DotCharCode = 46;
+const PlusCharCode = 43;
+const MinusCharCode = 45;
+
+type PdbErrorSeverity = 'warning'|'critical';
+function PdbError(message: string, severity: 'warning'|'critical'): { kind: 'pdb-error', message: string, severity: PdbErrorSeverity } {
+    return { kind: 'pdb-error', message, severity };
+}
+function isPdbError(v: unknown): v is { kind: 'pdb-error', message: string, severity: PdbErrorSeverity } {
+    if (typeof v !== 'object')
+        return false;
+    const o = v as Record<string, string>;
+    return o['kind'] === 'pdb-error' && o['message'] !== undefined && o['severity'] !== undefined;
+}
+
+function isPdbFloat(str: string, start: number, end: number) {
+    let idx = start;
+
+    while (idx < end) {
+        if (str.charCodeAt(idx) !== SpaceCharCode)
+            break;
+        idx++;
+    }
+    if (idx === end)
+        return false;
+
+    const cc = str.charCodeAt(idx);
+    if (cc === PlusCharCode || cc === MinusCharCode) {
+        if (idx === end - 1)
+            return false;
+        idx++;
+    }
+
+    let haveDot = false;
+    while (idx < end) {
+        const cc = str.charCodeAt(idx++);
+        if (cc >= ZeroCharCode && cc <= NineCharCode)
+            continue;
+        else if (cc === DotCharCode) {
+            if (haveDot)
+                return false;
+            else {
+                haveDot = true;
+                continue;
+            }
+        }
+
+        return false;
+    }
+
+    return true;
+}
+
+function isPdbInt(str: string, start: number, end: number) {
+    let idx = start;
+
+    while (idx < end) {
+        if (str.charCodeAt(idx) !== SpaceCharCode)
+            break;
+        idx++;
+    }
+
+    if (idx === end)
+        return false;
+
+    while (idx < end) {
+        const cc = str.charCodeAt(idx++);
+        if (cc < ZeroCharCode || cc > NineCharCode)
+            return false;
+    }
+
+    return true;
+}
 
 function Stream(data: string) {
     return {
@@ -70,12 +147,24 @@ function Structure(): Pdb.Structure {
     };
 }
 
+function extractFloat(str: string, start: number, end: number) {
+    if (!isPdbFloat(str, start, end))
+        return NaN;
+    return msParseFloat(str, start, end);
+}
+
+function extractInt(str: string, start: number, end: number) {
+    if (!isPdbInt(str, start, end))
+        return NaN;
+    return msParseInt(str, start, end);
+}
+
 function continuationToIdx(cont: string) {
-    const value = parseInt(cont);
+    const value = extractInt(cont, 0, cont.length);
     if (isNaN(value))
         return 0;
     if (value < 1)
-        throw new Error('Invalid continuation value');
+        throw PdbError('Invalid continuation value', 'warning');
 
     return value -1;
 }
@@ -98,17 +187,20 @@ function extendArray<T>(a: Array<T>, newLength: number, maker: () => T) {
 function pdbDate(str: string) {
     const elems = str.toUpperCase().split('-');
     if (elems.length !== 3)
-        throw new Error('Invalid PDB date string');
+        throw PdbError('Invalid PDB date string', 'warning');
 
-    const date = parseInt(elems[0]);
-    if (date < 1 || date > 31)
-        throw new Error('Invalid day in PDB date');
+    const date = extractInt(elems[0], 0, elems[0].length);
+    if (isNaN(date) || date < 1 || date > 31)
+        throw PdbError('Invalid day in PDB date', 'warning');
 
     const monthIdx = Months.indexOf(elems[1]);
-    if (monthIdx < 0)
-        throw new Error('Invalid month in PDB date');
+    if (isNaN(monthIdx) || monthIdx < 0)
+        throw PdbError('Invalid month in PDB date', 'warning');
 
-    let year = parseInt(elems[2]);
+    let year = extractInt(elems[2], 0, elems[2].length);
+    if (isNaN(year))
+        throw PdbError('Invalid month in PDB date', 'warning');
+
     year = year < 60 ? year + 2000 : year + 1900;
 
     return Pdb.Date(year, monthIdx + 1, date);
@@ -120,27 +212,27 @@ function atomKind(str: string): Pdb.AtomKind {
     else if (str === 'HETATM')
         return 'HETATM';
 
-    throw new Error('Invalid atom kind');
+    throw PdbError('Invalid atom kind', 'critical');
 }
 
 function atomLine(text: string, stru: Pdb.Structure) {
     const kind = atomKind(text.substring(0, 6).trim());
 
-    const id = parseInt(text.substring(6, 11));
+    const id = extractInt(text, 6, 11);
     const name = text.substring(12, 16).trim();
     const altPos = text.substring(16, 17).trim();
     const residue = text.substring(17, 20).trim();
     const chain = text.substring(21, 22);
-    const resNo = parseInt(text.substring(22, 26));
+    const resNo = extractInt(text, 22, 26);
     const insCode = text.substring(26, 27).trim();
-    const x = parseFloat(text.substring(30, 38));
-    const y = parseFloat(text.substring(38, 46));
-    const z = parseFloat(text.substring(46, 54));
-    const occupancy = parseFloat(text.substring(54, 60));
+    const x = extractFloat(text, 30, 38);
+    const y = extractFloat(text, 38, 46);
+    const z = extractFloat(text, 46, 54);
+    const occupancy = extractFloat(text, 54, 60);
 
     let tempFactor;
     if (text.length >= 66)
-        tempFactor = parseFloat(text.substring(60, 66));
+        tempFactor = extractFloat(text, 60, 66);
 
     let element;
     if (text.length >= 78)
@@ -151,15 +243,19 @@ function atomLine(text: string, stru: Pdb.Structure) {
         charge = text.substring(78, 80).trim();
 
     if (isNaN(id))
-        throw new Error('Invalid atom serial');
+        throw PdbError('Invalid atom serial', 'critical');
+    if (name.length === 0)
+        throw PdbError('Empty atom name', 'critical');
     if (isNaN(resNo))
-        throw new Error('Invalid residue number');
+        throw PdbError('Invalid residue number', 'critical');
     if (isNaN(x))
-        throw new Error('Invalid atom x coordinate');
+        throw PdbError('Invalid atom x coordinate', 'critical');
     if (isNaN(y))
-        throw new Error('Invalid atom y coordinate');
+        throw PdbError('Invalid atom y coordinate', 'critical');
     if (isNaN(z))
-        throw new Error('Invalid atom z coordinate');
+        throw PdbError('Invalid atom z coordinate', 'critical');
+    if (isNaN(occupancy))
+        throw PdbError('Invalid occupancy value', 'critical');
 
     stru.atoms.push({
         kind,
@@ -208,7 +304,7 @@ function obsoletedByLine(text: string, stru: Pdb.Structure) {
 
     if (id === '') {
         if (stru.obsoletes[contIdx].obsoletedId === '')
-            throw new Error('No obsoleted PDB ID');
+            throw PdbError('No obsoleted PDB ID', 'warning');
     } else {
         stru.obsoletes[contIdx].obsoletedId = id;
         stru.obsoletes[contIdx].date = date;
@@ -218,9 +314,9 @@ function obsoletedByLine(text: string, stru: Pdb.Structure) {
 }
 
 function remarksLine(text: string, stru: Pdb.Structure) {
-    const num = parseInt(text.substring(7, 10));
+    const num = extractInt(text, 7, 10);
     if (isNaN(num))
-        throw new Error('Invalid remark number');
+        throw PdbError('Invalid remark number', 'critical');
 
     const v = text.substring(11, 79).trimEnd() + '\n';
     let rmk = stru.remarks.get(num) ?? '';
@@ -244,7 +340,7 @@ function supersedesLine(text: string, stru: Pdb.Structure) {
 
     if (id === '') {
         if (stru.supersedes[contIdx].supersedingId === '')
-            throw new Error('No superseding PDB ID');
+            throw PdbError('No superseding PDB ID', 'warning');
     } else
         stru.supersedes[contIdx].supersedingId = id;
 
@@ -272,16 +368,16 @@ function processLine(line: string, stru: Pdb.Structure) {
     const kind = lineKind(line);
 
     if (kind === 'unknown')
-        throw new Error('Unknown line type')
+        throw PdbError('Unknown line type', 'warning')
 
     LineHandlers[kind](line, stru);
 }
 
 export namespace PdbParser {
-    export function parse(data: string): { stru: Pdb.Structure, warnings: string[] } {
+    export function parse(data: string): { stru: Pdb.Structure, issues: { lineNo: number, severity: PdbErrorSeverity, message: string }[] } {
         const stru = Structure();
         const stream = Stream(data);
-        const warnings = [];
+        const issues = [];
 
         while (!stream.exhausted()) {
             const line = stream.eatLine();
@@ -289,10 +385,13 @@ export namespace PdbParser {
             try {
                 processLine(line, stru);
             } catch (e) {
-                warnings.push(`Line ${stream.lineNo}: ${(e as Error).message}`);
+                if (isPdbError(e))
+                    issues.push({ lineNo: stream.lineNo, severity: e.severity, message: e.message });
+                else
+                    throw e;
             }
         }
 
-        return { stru, warnings };
+        return { stru, issues };
     }
 }

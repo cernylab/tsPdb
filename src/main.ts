@@ -26,6 +26,20 @@ function main() {
     const str = new TextDecoder().decode(buffer);
     const pdb = PdbParser.parse(str);
 
+    const criticals = pdb.issues.filter(i => i.severity === 'critical');
+    const warnings = pdb.issues.filter(i => i.severity === 'warning');
+
+    if (criticals.length > 0) {
+        console.error('Input file contains critical errors, refusing to continue.');
+        criticals.forEach(c => console.log(`Line ${c.lineNo.toString().padStart(4)}: ${c.message}`));
+        process.exit(1);
+    }
+
+    if (warnings.length > 0) {
+        console.log('# Input file contains recoverable errors. Proceed with caution.');
+        warnings.forEach(w => console.log(`# Line ${w.lineNo.toString().padEnd(4)}: ${w.message}`));
+    }
+
     const cif = MmCifConverter.convert(pdb.stru);
 
     console.log(cif);
