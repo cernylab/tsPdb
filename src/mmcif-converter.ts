@@ -86,7 +86,7 @@ function cifValueToString(value: CifValue) {
             case 'nothing':
                 return data;
             case 'multiline':
-                return '\n;' + data + '\n;\n' // Value uses both quote chars, write it as multiline value
+                return '\n;' + data + '\n;\n'; // Value uses both quote chars, write it as multiline value
             default:
                 return encl + data + encl;
             }
