@@ -81,7 +81,7 @@ function cifValueToString(value: CifValue) {
 
             switch (encl) {
             case 'nothing':
-                return data;
+                return data.length === 0 ? '"' + data + '"' : data;
             case 'multiline':
                 return '\n;' + data + '\n;' // Value uses both quote chars, write it as multiline value
             default:
