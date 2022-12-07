@@ -4,6 +4,8 @@ import { capitalize, hasNewline, hasWhitespace } from './util';
 
 const CifEmptySymbol = '.';
 const CifUnknownSymbol = '?';
+const SingleQuote = "'";
+const DoubleQuote = '"';
 
 type CifValueState = 'set'|'empty'|'unknown';
 type CifValue = {
@@ -95,24 +97,31 @@ function cifValueToString(value: CifValue) {
 }
 
 function encloseIn(s: string): "'"|'"'|'multiline'|'nothing' {
-    const hasSingleQuote = s.includes("'");
-    const hasDoubleQuote = s.includes('"');
+    const hasSingleQuote = s.includes(SingleQuote);
+    const hasDoubleQuote = s.includes(DoubleQuote);
 
     if (!hasSingleQuote && !hasDoubleQuote && !hasWhitespace(s)) {
         return (s.length === 0 || s === CifEmptySymbol || s === CifUnknownSymbol)
-            ? "'"
+            ? SingleQuote
             : 'nothing';
     } else {
-        return hasSingleQuote
-            ? hasDoubleQuote
-                ? 'multiline'
-                : '"'
-            : "'";
+        if (hasSingleQuote && hasDoubleQuote)
+            return 'multiline';
+        if (hasSingleQuote)
+            return isEnclosedIn(s, SingleQuote) ? 'nothing' : DoubleQuote;
+        if (hasDoubleQuote)
+            return isEnclosedIn(s, DoubleQuote) ? 'nothing' : SingleQuote;
+        return SingleQuote;
     }
 }
 
 function getComponentType(comp: string) {
     return ComponentTypes[comp.toUpperCase()] ?? ComponentTypeIDs.Unknown;
+}
+
+function isEnclosedIn(s: string, enclosure: string) {
+    const minLen = enclosure.length * 2;
+    return s.startsWith(enclosure) && s.endsWith(enclosure) && s.length >= minLen;
 }
 
 function mkName(category: string, tag: string) {
