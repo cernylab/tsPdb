@@ -248,6 +248,8 @@ function atomLine(text: string, stru: Pdb.Structure) {
         throw PdbError('Empty atom name', 'critical');
     if (isNaN(resNo))
         throw PdbError('Invalid residue number', 'critical');
+    if (residue.length === 0)
+        throw PdbError('Empty residue component name', 'critical');
     if (isNaN(x))
         throw PdbError('Invalid atom x coordinate', 'critical');
     if (isNaN(y))
