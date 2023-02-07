@@ -19,7 +19,13 @@
         "moduleResolution": "node",
 
         "outDir": "dist",
-        "rootDir": "src"
+        "rootDirs": [
+            ".",
+            "src"
+        ]
     },
-    "include": [ "src/**/*" ]
+    "include": [
+        "index.ts",
+        "src/**/*"
+    ]
 }

@@ -4,6 +4,7 @@
     "description": "Simple Protein Data Bank file parser",
     "author": "Institute of Biotechnology, Czech Academy of Sciences",
     "license": "ISC",
+    "main": "./dist/index.js",
 
     "scripts": {
         "build": "npm run tsc",
