@@ -2,7 +2,7 @@
     "compilerOptions": {
         "declaration": true,
         "declarationMap": true,
-        "incremental": true,
+        "incremental": false,
         "lib": [ "es2015", "es2016", "dom" ],
         "module": "CommonJS",
         "target": "ES2016",
