@@ -376,7 +376,7 @@ function processLine(line: string, stru: Pdb.Structure) {
 
 export namespace PdbParser {
     export type ErrorSeverity = 'none'|'warning'|'critical';
-    export function compareErrorSeverity(a: ErrorSeverity, b: ErrorSeverity) {
+    export function compareErrorSeverity(a: ErrorSeverity, b: ErrorSeverity): number {
         if (a === 'none')
             return (b === 'warning' || b === 'critical') ? -1 : 0;
         else if (a === 'warning')
@@ -387,6 +387,7 @@ export namespace PdbParser {
                     : 1;
         else if (a === 'critical')
             return (b === 'none' || b === 'warning') ? 1 : 0;
+        return 0;
     }
 
     export function parse(data: string): { stru: Pdb.Structure, issues: { lineNo: number, severity: ErrorSeverity, message: string }[] } {
