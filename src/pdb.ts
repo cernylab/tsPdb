@@ -1,4 +1,4 @@
-namespace Pdb {
+export namespace Pdb {
     export type AtomKind = 'ATOM'|'HETATM';
     export type Atom = {
         kind: AtomKind,
@@ -51,5 +51,3 @@ namespace Pdb {
         numberOfModels: number,
     };
 }
-
-export default Pdb;

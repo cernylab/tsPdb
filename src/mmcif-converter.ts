@@ -1,4 +1,4 @@
-import Pdb from './pdb';
+import { Pdb } from './pdb';
 import { ComponentTypes, ComponentTypeIDs} from './components-types';
 import { capitalize, hasNewline, hasWhitespace } from './util';
 

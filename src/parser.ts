@@ -1,4 +1,4 @@
-import Pdb from './pdb';
+import { Pdb } from './pdb';
 import { parseFloatSkipLeadingWhitespace as msParseFloat, parseIntSkipLeadingWhitespace as msParseInt } from './parse-numbers';
 
 type LineKind = 'atom'|'author'|'end-of-model'|'header'|'obsoleted-by'|'remark'|'split'|'supersedes'|'title';
