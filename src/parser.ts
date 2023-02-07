@@ -37,7 +37,6 @@ const DotCharCode = 46;
 const PlusCharCode = 43;
 const MinusCharCode = 45;
 
-type PdbErrorSeverity = 'warning'|'critical';
 function PdbError(message: string, severity: 'warning'|'critical'): { kind: 'pdb-error', message: string, severity: PdbErrorSeverity } {
     return { kind: 'pdb-error', message, severity };
 }
@@ -376,6 +375,15 @@ function processLine(line: string, stru: Pdb.Structure) {
 }
 
 export namespace PdbParser {
+    export type PdbErrorSeverity = 'warning'|'critical';
+    export function compareErrorSeverity(a: PdbErrorSeverity, b: PdbErrorSeverity) {
+        if (a === 'warning')
+            return b === 'critical' ? -1 : 0;
+        else if (a === 'critical')
+            return b === 'warning' ? 1 : 0;
+        return 0;
+    }
+
     export function parse(data: string): { stru: Pdb.Structure, issues: { lineNo: number, severity: PdbErrorSeverity, message: string }[] } {
         const stru = Structure();
         const stream = Stream(data);
