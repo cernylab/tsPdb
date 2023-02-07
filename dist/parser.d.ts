@@ -1,7 +1,7 @@
 import Pdb from './pdb';
 export declare namespace PdbParser {
     type ErrorSeverity = 'none' | 'warning' | 'critical';
-    function compareErrorSeverity(a: ErrorSeverity, b: ErrorSeverity): 0 | 1 | -1 | undefined;
+    function compareErrorSeverity(a: ErrorSeverity, b: ErrorSeverity): number;
     function parse(data: string): {
         stru: Pdb.Structure;
         issues: {

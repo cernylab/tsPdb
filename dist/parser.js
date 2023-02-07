@@ -325,6 +325,7 @@ var PdbParser;
                     : 1;
         else if (a === 'critical')
             return (b === 'none' || b === 'warning') ? 1 : 0;
+        return 0;
     }
     PdbParser.compareErrorSeverity = compareErrorSeverity;
     function parse(data) {
