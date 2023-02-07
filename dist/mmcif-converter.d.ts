@@ -1,4 +1,4 @@
-import Pdb from './pdb';
+import { Pdb } from './pdb';
 export declare namespace MmCifConverter {
     function convert(pdb: Pdb.Structure): string;
 }

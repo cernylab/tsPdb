@@ -5,6 +5,7 @@
     "author": "Institute of Biotechnology, Czech Academy of Sciences",
     "license": "ISC",
     "main": "./dist/index.js",
+    "typings": "./dist/index.d.ts",
 
     "scripts": {
         "build": "npm run tsc",

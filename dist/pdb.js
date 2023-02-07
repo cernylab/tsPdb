@@ -1,10 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.Pdb = void 0;
 var Pdb;
 (function (Pdb) {
     function Date(year, month, date) {
         return { year, month, date };
     }
     Pdb.Date = Date;
-})(Pdb || (Pdb = {}));
-exports.default = Pdb;
+})(Pdb = exports.Pdb || (exports.Pdb = {}));

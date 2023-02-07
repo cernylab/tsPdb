@@ -1,10 +1,7 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PdbParser = void 0;
-const pdb_1 = __importDefault(require("./pdb"));
+const pdb_1 = require("./pdb");
 const parse_numbers_1 = require("./parse-numbers");
 const LineKinds = [
     ['ATOM', 'atom'],
@@ -118,7 +115,7 @@ function Stream(data) {
 function Structure() {
     return {
         atoms: [],
-        header: { classification: '', date: pdb_1.default.Date(0, 0, 0), pdbId: '' },
+        header: { classification: '', date: pdb_1.Pdb.Date(0, 0, 0), pdbId: '' },
         titles: [],
         authors: [],
         splitInto: [],
@@ -171,7 +168,7 @@ function pdbDate(str) {
     if (isNaN(year))
         throw PdbError('Invalid month in PDB date', 'warning');
     year = year < 60 ? year + 2000 : year + 1900;
-    return pdb_1.default.Date(year, monthIdx + 1, date);
+    return pdb_1.Pdb.Date(year, monthIdx + 1, date);
 }
 function atomKind(str) {
     if (str === 'ATOM')
@@ -252,7 +249,7 @@ function headerLine(text, stru) {
 function obsoletedByLine(text, stru) {
     const cont = text.substring(8, 9);
     const contIdx = continuationToIdx(cont);
-    stru.obsoletes = extendArray(stru.obsoletes, contIdx + 1, () => ({ date: pdb_1.default.Date(0, 0, 0), obsoletedId: '', obsoletingIds: [] }));
+    stru.obsoletes = extendArray(stru.obsoletes, contIdx + 1, () => ({ date: pdb_1.Pdb.Date(0, 0, 0), obsoletedId: '', obsoletingIds: [] }));
     const date = pdbDate(text.substring(11, 20));
     const id = text.substring(21, 25);
     const obsoletingIds = blockedEntry(text, 4, 31, 72);

@@ -1,4 +1,4 @@
-declare namespace Pdb {
+export declare namespace Pdb {
     type AtomKind = 'ATOM' | 'HETATM';
     type Atom = {
         kind: AtomKind;
@@ -51,5 +51,4 @@ declare namespace Pdb {
         numberOfModels: number;
     };
 }
-export default Pdb;
 //# sourceMappingURL=pdb.d.ts.map
