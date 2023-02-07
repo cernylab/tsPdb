@@ -37,10 +37,10 @@ const DotCharCode = 46;
 const PlusCharCode = 43;
 const MinusCharCode = 45;
 
-function PdbError(message: string, severity: 'warning'|'critical'): { kind: 'pdb-error', message: string, severity: PdbErrorSeverity } {
+function PdbError(message: string, severity: PdbParser.ErrorSeverity): { kind: 'pdb-error', message: string, severity: PdbParser.ErrorSeverity } {
     return { kind: 'pdb-error', message, severity };
 }
-function isPdbError(v: unknown): v is { kind: 'pdb-error', message: string, severity: PdbErrorSeverity } {
+function isPdbError(v: unknown): v is { kind: 'pdb-error', message: string, severity: PdbParser.ErrorSeverity } {
     if (typeof v !== 'object')
         return false;
     const o = v as Record<string, string>;
@@ -375,16 +375,21 @@ function processLine(line: string, stru: Pdb.Structure) {
 }
 
 export namespace PdbParser {
-    export type PdbErrorSeverity = 'warning'|'critical';
-    export function compareErrorSeverity(a: PdbErrorSeverity, b: PdbErrorSeverity) {
-        if (a === 'warning')
-            return b === 'critical' ? -1 : 0;
+    export type ErrorSeverity = 'none'|'warning'|'critical';
+    export function compareErrorSeverity(a: ErrorSeverity, b: ErrorSeverity) {
+        if (a === 'none')
+            return (b === 'warning' || b === 'critical') ? -1 : 0;
+        else if (a === 'warning')
+            return b === 'critical'
+                ? -1
+                : b === 'warning'
+                    ? 0
+                    : 1;
         else if (a === 'critical')
-            return b === 'warning' ? 1 : 0;
-        return 0;
+            return (b === 'none' || b === 'warning') ? 1 : 0;
     }
 
-    export function parse(data: string): { stru: Pdb.Structure, issues: { lineNo: number, severity: PdbErrorSeverity, message: string }[] } {
+    export function parse(data: string): { stru: Pdb.Structure, issues: { lineNo: number, severity: ErrorSeverity, message: string }[] } {
         const stru = Structure();
         const stream = Stream(data);
         const issues = [];

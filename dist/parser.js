@@ -314,6 +314,19 @@ function processLine(line, stru) {
 }
 var PdbParser;
 (function (PdbParser) {
+    function compareErrorSeverity(a, b) {
+        if (a === 'none')
+            return (b === 'warning' || b === 'critical') ? -1 : 0;
+        else if (a === 'warning')
+            return b === 'critical'
+                ? -1
+                : b === 'warning'
+                    ? 0
+                    : 1;
+        else if (a === 'critical')
+            return (b === 'none' || b === 'warning') ? 1 : 0;
+    }
+    PdbParser.compareErrorSeverity = compareErrorSeverity;
     function parse(data) {
         const stru = Structure();
         const stream = Stream(data);
