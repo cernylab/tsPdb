@@ -1,5 +1,5 @@
 import { Pdb } from './pdb';
-import { ComponentTypes, ComponentTypeIDs} from './components-types';
+import { ComponentTypes, ComponentTypeIDs } from './components-types';
 import { capitalize, hasNewline, hasWhitespace } from './util';
 
 const CifEmptySymbol = '.';
@@ -223,7 +223,7 @@ function writeAtoms(cif: string, atoms: Pdb.Atom[]) {
             label_comp_id: CifValue(atom.residue),
             label_asym_id: CifValue(labelChainLetter),
             label_entity_id: CifValue(entityId),
-            label_seq_id: atom.kind === 'ATOM' ? CifValue(labelSeqId) : NullCifValue('empty'),
+            label_seq_id: CifValue(labelSeqId),
             pdbx_PDB_ins_code: atom.insCode ? CifValue(atom.insCode) : NullCifValue('unknown'),
             Cartn_x: CifValue(atom.x.toFixed(3)),
             Cartn_y: CifValue(atom.y.toFixed(3)),
