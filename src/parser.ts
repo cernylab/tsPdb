@@ -89,7 +89,7 @@ function isPdbInt(str: string, start: number, end: number) {
     let idx = start;
 
     while (idx < end) {
-        if (str.charCodeAt(idx) !== SpaceCharCode)
+        if (str.charCodeAt(idx) !== SpaceCharCode && str.charCodeAt(idx) !== MinusCharCode)
             break;
         idx++;
     }
