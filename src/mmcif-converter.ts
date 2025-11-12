@@ -135,8 +135,17 @@ function openDataFrame(cif: string, name: string) {
     return cif;
 }
 
-function pdbDateToCifDate(d: Pdb.Date) {
-    return `${d.year}-${d.month.toString().padStart(2, '0')}-${d.date.toString().padStart(2, '0')}`;
+function pdbDateToCifDate(d: Pdb.Date): CifValue {
+    // Check if date is invalid (default 0,0,0 when no HEADER record in PDB)
+    if (d.year === 0 && d.month === 0 && d.date === 0)
+        return NullCifValue('unknown');
+
+    return CifValue(`${d.year}-${d.month.toString().padStart(2, '0')}-${d.date.toString().padStart(2, '0')}`);
+}
+
+function pdbIdOrDefault(pdbId: string): string {
+    // Use 'custom' if PDB ID is empty (no HEADER record in PDB file)
+    return pdbId.length > 0 ? pdbId : 'custom';
 }
 
 function writeAtomTypes(cif: string, atoms: Pdb.Atom[]) {
@@ -246,9 +255,12 @@ function writeAtoms(cif: string, atoms: Pdb.Atom[]) {
 }
 
 function writeAuthors(cif: string, authors: string[]) {
-    const loop = Loop(['name', 'pdbx_ordinal']);
+    const loop = Loop(['citation_id', 'name', 'ordinal']);
 
-    authors.forEach((v, idx) => {
+    // If no authors provided, add a placeholder author in valid mmCIF format (Surname, Initials)
+    const authorList = authors.length > 0 ? authors : ['Unknown, A.'];
+
+    authorList.forEach((v, idx) => {
         let name;
         const toks = v.split('.');
         // This is a massive guesswork to make mmCif-ish author names
@@ -259,15 +271,16 @@ function writeAuthors(cif: string, authors: string[]) {
             // First token in family name, the rest are initials
             name = capitalize(toks[0]) + ', ' + toks.slice(1, toks.length).join('.') + '.';
         } else {
-            // Cannot decide, use the original from
+            // Cannot decide, use the original form
             name = v;
         }
 
+        loop.citation_id.push(CifValue('primary'));
         loop.name.push(CifValue(name));
-        loop.pdbx_ordinal.push(CifValue(idx + 1));
+        loop.ordinal.push(CifValue(idx + 1));
     });
 
-    return writeLoop(cif, 'audit_author', loop);
+    return writeLoop(cif, 'citation_author', loop);
 }
 
 function writeDictionaryInfo(cif: string) {
@@ -333,18 +346,20 @@ export namespace MmCifConverter {
     export function convert(pdb: Pdb.Structure) {
         let cif = '';
 
-        cif = openDataFrame(cif, pdb.header.pdbId);
+        const entryId = pdbIdOrDefault(pdb.header.pdbId);
+
+        cif = openDataFrame(cif, entryId);
 
         cif = writeDictionaryInfo(cif);
 
-        cif = writeKeyValues(cif, 'entry', KeyValue('id', CifValue(pdb.header.pdbId)));
+        cif = writeKeyValues(cif, 'entry', KeyValue('id', CifValue(entryId)));
         cif = writeKeyValues(
             cif,
             'pdbx_database_status',
             [
                 KeyValue('status_code', CifValue('REL')),
-                KeyValue('entry_id', CifValue(pdb.header.pdbId)),
-                KeyValue('recvd_initial_deposition_date', CifValue(pdbDateToCifDate(pdb.header.date))),
+                KeyValue('entry_id', CifValue(entryId)),
+                KeyValue('recvd_initial_deposition_date', pdbDateToCifDate(pdb.header.date)),
                 KeyValue('deposit_site', NullCifValue('unknown')),
                 KeyValue('process_site', NullCifValue('unknown'))
             ]
@@ -356,7 +371,7 @@ export namespace MmCifConverter {
             cif,
             'struct',
             [
-                KeyValue('entry_id', CifValue(pdb.header.pdbId)),
+                KeyValue('entry_id', CifValue(entryId)),
                 KeyValue('title', pdb.titles[0] ? CifValue(pdb.titles[0]) : NullCifValue('empty')),
             ]
         );
