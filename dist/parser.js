@@ -78,7 +78,7 @@ function isPdbFloat(str, start, end) {
 function isPdbInt(str, start, end) {
     let idx = start;
     while (idx < end) {
-        if (str.charCodeAt(idx) !== SpaceCharCode)
+        if (str.charCodeAt(idx) !== SpaceCharCode && str.charCodeAt(idx) !== MinusCharCode)
             break;
         idx++;
     }
