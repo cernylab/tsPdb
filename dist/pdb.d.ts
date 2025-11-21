@@ -49,6 +49,7 @@ export declare namespace Pdb {
             supersededIds: string[];
         }[];
         numberOfModels: number;
+        experimentalMethod: string | null;
     };
 }
 //# sourceMappingURL=pdb.d.ts.map

@@ -49,5 +49,6 @@ export namespace Pdb {
             supersededIds: string[],
         }[],
         numberOfModels: number,
+        experimentalMethod: string | null,
     };
 }

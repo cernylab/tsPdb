@@ -7,6 +7,7 @@ const LineKinds = [
     ['ATOM', 'atom'],
     ['AUTHOR', 'author'],
     ['ENDMDL', 'end-of-model'],
+    ['EXPDTA', 'expdta'],
     ['HEADER', 'header'],
     ['HETATM', 'atom'],
     ['OBSLTE', 'obsoleted-by'],
@@ -20,6 +21,7 @@ const LineHandlers = {
     atom: atomLine,
     author: authorLine,
     'end-of-model': (_text, stru) => { stru.numberOfModels++; },
+    expdta: expdtaLine,
     header: headerLine,
     'obsoleted-by': obsoletedByLine,
     remark: remarksLine,
@@ -123,6 +125,7 @@ function Structure() {
         remarks: new Map(),
         supersedes: [],
         numberOfModels: 1,
+        experimentalMethod: null,
     };
 }
 function extractFloat(str, start, end) {
@@ -235,6 +238,18 @@ function atomLine(text, stru) {
 function authorLine(text, stru) {
     const content = text.substring(10, 79).trim();
     stru.authors.push(...content.split(',').filter(x => x.length > 0));
+}
+function expdtaLine(text, stru) {
+    // EXPDTA format: columns 11-79 contain the experimental method
+    // May have continuation lines but we only take the first method
+    if (stru.experimentalMethod === null) {
+        const content = text.substring(10, 79).trim();
+        // Take the first method (before any semicolon if multiple methods)
+        const method = content.split(';')[0].trim();
+        if (method.length > 0) {
+            stru.experimentalMethod = method;
+        }
+    }
 }
 function headerLine(text, stru) {
     const classification = text.substring(10, 50).trimEnd();

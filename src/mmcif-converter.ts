@@ -148,6 +148,45 @@ function pdbIdOrDefault(pdbId: string): string {
     return pdbId.length > 0 ? pdbId : 'custom';
 }
 
+function extractResolutionFromRemark2(remarks: Map<number, string>): number | null {
+    const remark2 = remarks.get(2);
+    if (!remark2)
+        return null;
+
+    // REMARK 2 format: "RESOLUTION.    X.XX ANGSTROMS."
+    const match = remark2.match(/RESOLUTION\.\s+(\d+\.?\d*)\s+ANGSTROM/i);
+    if (match && match[1]) {
+        const resolution = parseFloat(match[1]);
+        if (!isNaN(resolution))
+            return resolution;
+    }
+
+    return null;
+}
+
+function writeRefine(cif: string, entryId: string, resolution: number) {
+    return writeKeyValues(
+        cif,
+        'refine',
+        [
+            KeyValue('entry_id', CifValue(entryId)),
+            KeyValue('ls_d_res_high', CifValue(resolution.toFixed(2))),
+            KeyValue('pdbx_refine_id', NullCifValue('unknown')),
+        ]
+    );
+}
+
+function writeExptl(cif: string, entryId: string, method: string | null) {
+    return writeKeyValues(
+        cif,
+        'exptl',
+        [
+            KeyValue('entry_id', CifValue(entryId)),
+            KeyValue('method', method !== null ? CifValue(method) : NullCifValue('unknown')),
+        ]
+    );
+}
+
 function writeAtomTypes(cif: string, atoms: Pdb.Atom[]) {
     const symbols = new Array<string>();
     atoms.forEach(x => {
@@ -375,6 +414,13 @@ export namespace MmCifConverter {
                 KeyValue('title', pdb.titles[0] ? CifValue(pdb.titles[0]) : NullCifValue('empty')),
             ]
         );
+
+        // Write refine and exptl categories if resolution is available from REMARK 2
+        const resolution = extractResolutionFromRemark2(pdb.remarks);
+        if (resolution !== null) {
+            cif = writeExptl(cif, entryId, pdb.experimentalMethod);
+            cif = writeRefine(cif, entryId, resolution);
+        }
 
         cif = writeAtomTypes(cif, pdb.atoms);
         cif = writeAtoms(cif, pdb.atoms);
